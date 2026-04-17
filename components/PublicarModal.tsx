@@ -97,44 +97,46 @@ export default function PublicarModal({ userId, telefono, onClose, onSuccess }: 
   const esCarga = tipo === 'carga';
 
   return (
-    <div className="absolute inset-0 bg-black/70 z-50 flex items-center justify-center p-4">
-      <div className="bg-gray-900 border border-gray-700 rounded-2xl p-6 w-full max-w-md shadow-2xl overflow-y-auto max-h-[90vh]">
+    <div className="absolute inset-0 bg-black/20 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+      <div className="bg-white/90 backdrop-blur-2xl border border-white/60 rounded-2xl p-6 w-full max-w-md shadow-2xl shadow-black/10 overflow-y-auto max-h-[90vh]">
+
+        {/* Título */}
         <div className="flex justify-between items-center mb-5">
-          <h2 className="text-xl font-bold text-white">Nueva publicación</h2>
+          <h2 className="text-xl font-bold text-gray-900">Nueva publicación</h2>
           <button
             onClick={onClose}
-            className="text-gray-400 hover:text-white text-2xl leading-none w-8 h-8 flex items-center justify-center"
+            className="text-gray-400 hover:text-gray-700 text-2xl leading-none w-8 h-8 flex items-center justify-center transition-colors"
           >
             &times;
           </button>
         </div>
 
         {/* Tipo selector */}
-        <div className="flex mb-2 bg-gray-800 rounded-xl p-1">
+        <div className="flex mb-2 bg-gray-100 rounded-xl p-1">
           <button
             type="button"
             onClick={() => setTipo('carga')}
-            className={`flex-1 py-3 text-sm font-bold rounded-lg transition-colors ${esCarga ? 'bg-amber-500 text-white shadow' : 'text-gray-400 hover:text-white'}`}
+            className={`flex-1 py-3 text-sm font-bold rounded-lg transition-all ${esCarga ? 'bg-amber-500 text-white shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}
           >
             📦 Tengo una Carga
           </button>
           <button
             type="button"
             onClick={() => setTipo('ruta')}
-            className={`flex-1 py-3 text-sm font-bold rounded-lg transition-colors ${!esCarga ? 'bg-emerald-600 text-white shadow' : 'text-gray-400 hover:text-white'}`}
+            className={`flex-1 py-3 text-sm font-bold rounded-lg transition-all ${!esCarga ? 'bg-emerald-500 text-white shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}
           >
             🚛 Tengo una Ruta
           </button>
         </div>
 
-        <p className="text-xs text-gray-500 mb-5">
+        <p className="text-xs text-gray-400 mb-5">
           {esCarga
             ? 'Necesitas un transportista para mover tu carga.'
             : 'Tienes espacio disponible en tu vehículo para una ruta.'}
         </p>
 
         {error && (
-          <div className="mb-4 p-3 bg-red-900/50 border border-red-500/50 rounded-lg text-red-300 text-sm">
+          <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-600 text-sm">
             {error}
           </div>
         )}
@@ -153,19 +155,19 @@ export default function PublicarModal({ userId, telefono, onClose, onSuccess }: 
           />
 
           <div>
-            <label className="text-xs font-semibold text-gray-400 mb-1 block">Fecha *</label>
+            <label className="text-xs font-semibold text-gray-500 mb-1 block uppercase tracking-wide">Fecha *</label>
             <input
               type="date"
               value={fecha}
               onChange={e => setFecha(e.target.value)}
               required
-              className="w-full p-3 bg-gray-800 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-emerald-500"
+              className="w-full p-3 bg-white/70 border border-gray-200 rounded-lg text-gray-900 focus:outline-none focus:border-emerald-400 focus:bg-white transition-colors"
             />
           </div>
 
           {/* Tipo de transporte — buscador */}
           <div ref={transporteRef} className="relative">
-            <label className="text-xs font-semibold text-gray-400 mb-1 block">
+            <label className="text-xs font-semibold text-gray-500 mb-1 block uppercase tracking-wide">
               {esCarga ? 'Transporte requerido' : 'Tipo de transporte'}
             </label>
             <input
@@ -175,14 +177,14 @@ export default function PublicarModal({ userId, telefono, onClose, onSuccess }: 
               onChange={e => setBusquedaTransporte(e.target.value)}
               placeholder="Buscar tipo de transporte..."
               autoComplete="off"
-              className="w-full p-3 bg-gray-800 border border-gray-600 rounded-lg text-white placeholder-gray-500 focus:outline-none focus:border-emerald-500"
+              className="w-full p-3 bg-white/70 border border-gray-200 rounded-lg text-gray-900 placeholder-gray-400 focus:outline-none focus:border-emerald-400 focus:bg-white transition-colors"
             />
             {showTransporteDropdown && (
-              <div className="absolute top-full left-0 right-0 mt-1 bg-gray-800 border border-gray-600 rounded-lg max-h-44 overflow-y-auto z-50 shadow-xl">
+              <div className="absolute top-full left-0 right-0 mt-1 bg-white/95 backdrop-blur-xl border border-gray-200 rounded-xl max-h-44 overflow-y-auto z-50 shadow-xl">
                 <button
                   type="button"
                   onClick={() => { setTipoTransporte(''); setShowTransporteDropdown(false); }}
-                  className="w-full text-left px-4 py-2.5 text-sm text-gray-500 hover:bg-gray-700 hover:text-white"
+                  className="w-full text-left px-4 py-2.5 text-sm text-gray-400 hover:bg-gray-50 transition-colors"
                 >
                   Sin especificar
                 </button>
@@ -191,13 +193,13 @@ export default function PublicarModal({ userId, telefono, onClose, onSuccess }: 
                     key={t.value}
                     type="button"
                     onClick={() => { setTipoTransporte(t.value); setShowTransporteDropdown(false); }}
-                    className={`w-full text-left px-4 py-2.5 text-sm hover:bg-gray-700 hover:text-white transition-colors ${tipoTransporte === t.value ? 'text-emerald-400 bg-gray-700/60' : 'text-gray-300'}`}
+                    className={`w-full text-left px-4 py-2.5 text-sm hover:bg-gray-50 transition-colors ${tipoTransporte === t.value ? 'text-emerald-600 font-semibold bg-emerald-50/50' : 'text-gray-700'}`}
                   >
                     {t.label}
                   </button>
                 ))}
                 {transportesFiltrados.length === 0 && (
-                  <p className="px-4 py-3 text-sm text-gray-500">Sin resultados</p>
+                  <p className="px-4 py-3 text-sm text-gray-400">Sin resultados</p>
                 )}
               </div>
             )}
@@ -205,7 +207,7 @@ export default function PublicarModal({ userId, telefono, onClose, onSuccess }: 
 
           {/* Capacidad en kg */}
           <div>
-            <label className="text-xs font-semibold text-gray-400 mb-1 block">
+            <label className="text-xs font-semibold text-gray-500 mb-1 block uppercase tracking-wide">
               {esCarga ? 'Peso de la carga (kg)' : 'Capacidad disponible (kg)'}
             </label>
             <div className="relative">
@@ -216,15 +218,15 @@ export default function PublicarModal({ userId, telefono, onClose, onSuccess }: 
                 placeholder="ej: 500"
                 value={capacidadKg}
                 onChange={e => setCapacidadKg(e.target.value)}
-                className="w-full p-3 pr-12 bg-gray-800 border border-gray-600 rounded-lg text-white placeholder-gray-500 focus:outline-none focus:border-emerald-500"
+                className="w-full p-3 pr-12 bg-white/70 border border-gray-200 rounded-lg text-gray-900 placeholder-gray-400 focus:outline-none focus:border-emerald-400 focus:bg-white transition-colors"
               />
-              <span className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 text-sm font-semibold">kg</span>
+              <span className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm font-semibold">kg</span>
             </div>
           </div>
 
-          {/* Extras / Características */}
+          {/* Extras */}
           <div>
-            <label className="text-xs font-semibold text-gray-400 mb-2 block">Características / Extras</label>
+            <label className="text-xs font-semibold text-gray-500 mb-2 block uppercase tracking-wide">Características / Extras</label>
             <div className="flex flex-wrap gap-2">
               {EXTRAS_OPTIONS.map(ex => {
                 const active = extrasSeleccionados.includes(ex.value);
@@ -233,10 +235,10 @@ export default function PublicarModal({ userId, telefono, onClose, onSuccess }: 
                     key={ex.value}
                     type="button"
                     onClick={() => toggleExtra(ex.value)}
-                    className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors ${
+                    className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition-all ${
                       active
-                        ? 'bg-emerald-600 border-emerald-500 text-white'
-                        : 'bg-gray-800 border-gray-600 text-gray-400 hover:border-gray-500 hover:text-gray-300'
+                        ? 'bg-emerald-500 border-emerald-400 text-white shadow-sm'
+                        : 'bg-white/70 border-gray-200 text-gray-600 hover:border-gray-300 hover:bg-white'
                     }`}
                   >
                     {ex.label}
@@ -247,24 +249,24 @@ export default function PublicarModal({ userId, telefono, onClose, onSuccess }: 
           </div>
 
           <div>
-            <label className="text-xs font-semibold text-gray-400 mb-1 block">Descripción</label>
+            <label className="text-xs font-semibold text-gray-500 mb-1 block uppercase tracking-wide">Descripción</label>
             <textarea
               placeholder="ej: Caja de 200 kg de frutas, requiere refrigeración..."
               value={descripcion}
               onChange={e => setDescripcion(e.target.value)}
               rows={3}
-              className="w-full p-3 bg-gray-800 border border-gray-600 rounded-lg text-white placeholder-gray-500 focus:outline-none focus:border-emerald-500 resize-none"
+              className="w-full p-3 bg-white/70 border border-gray-200 rounded-lg text-gray-900 placeholder-gray-400 focus:outline-none focus:border-emerald-400 focus:bg-white transition-colors resize-none"
             />
           </div>
 
           <div>
-            <label className="text-xs font-semibold text-gray-400 mb-1 block">Teléfono de contacto</label>
+            <label className="text-xs font-semibold text-gray-500 mb-1 block uppercase tracking-wide">Teléfono de contacto</label>
             <input
               type="tel"
               placeholder="+56912345678"
               value={telefonoContacto}
               onChange={e => setTelefonoContacto(e.target.value)}
-              className="w-full p-3 bg-gray-800 border border-gray-600 rounded-lg text-white placeholder-gray-500 focus:outline-none focus:border-emerald-500"
+              className="w-full p-3 bg-white/70 border border-gray-200 rounded-lg text-gray-900 placeholder-gray-400 focus:outline-none focus:border-emerald-400 focus:bg-white transition-colors"
             />
           </div>
 
@@ -272,14 +274,18 @@ export default function PublicarModal({ userId, telefono, onClose, onSuccess }: 
             <button
               type="button"
               onClick={onClose}
-              className="flex-1 py-3 text-gray-400 font-semibold hover:bg-gray-800 rounded-lg transition-colors"
+              className="flex-1 py-3 text-gray-500 font-semibold hover:bg-gray-100 rounded-xl transition-colors"
             >
               Cancelar
             </button>
             <button
               type="submit"
               disabled={loading}
-              className={`flex-1 py-3 font-bold text-white rounded-lg transition-colors disabled:opacity-50 ${esCarga ? 'bg-amber-500 hover:bg-amber-400' : 'bg-emerald-600 hover:bg-emerald-500'}`}
+              className={`flex-1 py-3 font-bold text-white rounded-xl transition-all shadow-sm disabled:opacity-50 ${
+                esCarga
+                  ? 'bg-amber-500 hover:bg-amber-600 shadow-amber-100'
+                  : 'bg-emerald-500 hover:bg-emerald-600 shadow-emerald-100'
+              }`}
             >
               {loading ? 'Publicando...' : 'Publicar'}
             </button>

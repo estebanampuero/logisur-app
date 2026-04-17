@@ -15,7 +15,6 @@ export default function MapView() {
   const mapContainer = useRef<HTMLDivElement>(null);
   const map = useRef<mapboxgl.Map | null>(null);
   const markersRef = useRef<Map<string, mapboxgl.Marker>>(new Map());
-  // Ref siempre actualizado — usado en handlers de Mapbox sin stale closures
   const publicacionesRef = useRef<Publicacion[]>([]);
   const [mapLoaded, setMapLoaded] = useState(false);
 
@@ -28,7 +27,6 @@ export default function MapView() {
   const [showAuth, setShowAuth] = useState(false);
   const [showPublicar, setShowPublicar] = useState(false);
 
-  // Filter state
   const [showFilters, setShowFilters] = useState(false);
   const [filtroTipo, setFiltroTipo] = useState<'todos' | 'carga' | 'ruta'>('todos');
   const [filtroTransportes, setFiltroTransportes] = useState<string[]>([]);
@@ -81,7 +79,6 @@ export default function MapView() {
 
   useEffect(() => { setIsMounted(true); }, []);
 
-  // Auth state
   useEffect(() => {
     const { data: { subscription } } = supabase.auth.onAuthStateChange(async (_event, session) => {
       const currentUser = session?.user ?? null;
@@ -100,7 +97,6 @@ export default function MapView() {
     return () => subscription.unsubscribe();
   }, []);
 
-  // Fetch + realtime
   const fetchPublicaciones = useCallback(async () => {
     const { data, error } = await supabase
       .from('publicaciones')
@@ -120,13 +116,12 @@ export default function MapView() {
     return () => { supabase.removeChannel(channel); };
   }, [fetchPublicaciones]);
 
-  // Init map
   useEffect(() => {
     if (!isMounted || map.current || !mapContainer.current) return;
     mapboxgl.accessToken = process.env.NEXT_PUBLIC_MAPBOX_TOKEN!;
     const m = new mapboxgl.Map({
       container: mapContainer.current,
-      style: 'mapbox://styles/mapbox/dark-v11',
+      style: 'mapbox://styles/mapbox/light-v11',
       center: [-72.9369, -41.4717],
       zoom: 8.5,
     });
@@ -135,7 +130,6 @@ export default function MapView() {
     map.current = m;
   }, [isMounted]);
 
-  // Sync markers — cada icono queda exactamente en su coordenada de origen
   useEffect(() => {
     if (!map.current) return;
 
@@ -150,30 +144,29 @@ export default function MapView() {
       if (pub.origen_lat == null || pub.origen_lng == null) continue;
 
       const esCarga    = pub.tipo === 'carga';
-      const color      = esCarga ? '#f59e0b' : '#10b981';
-      const colorBg    = esCarga ? 'rgba(245,158,11,0.15)'  : 'rgba(16,185,129,0.15)';
-      const colorBgHov = esCarga ? 'rgba(245,158,11,0.30)'  : 'rgba(16,185,129,0.30)';
-      const glow       = esCarga ? 'rgba(245,158,11,0.45)'  : 'rgba(16,185,129,0.45)';
-      const glowHov    = esCarga ? 'rgba(245,158,11,0.85)'  : 'rgba(16,185,129,0.85)';
+      const color      = esCarga ? '#d97706' : '#059669';
+      const colorBg    = esCarga ? 'rgba(217,119,6,0.12)'  : 'rgba(5,150,105,0.12)';
+      const colorBgHov = esCarga ? 'rgba(217,119,6,0.25)'  : 'rgba(5,150,105,0.25)';
+      const glow       = esCarga ? 'rgba(217,119,6,0.35)'  : 'rgba(5,150,105,0.35)';
+      const glowHov    = esCarga ? 'rgba(217,119,6,0.70)'  : 'rgba(5,150,105,0.70)';
 
-      // Un solo div anclado por Mapbox — sin transform para que el ícono
-      // no se desplace nunca de su coordenada exacta
       const el = document.createElement('div');
       el.style.cssText = `
         width:40px;height:40px;border-radius:50%;cursor:pointer;
-        border:2.5px solid ${color};background:${colorBg};
+        border:2px solid ${color};background:${colorBg};
         display:flex;align-items:center;justify-content:center;
-        font-size:18px;box-shadow:0 0 14px ${glow};
+        font-size:18px;box-shadow:0 2px 12px ${glow};
         transition:box-shadow 0.15s ease,background 0.15s ease;
+        backdrop-filter:blur(4px);
       `;
       el.textContent = esCarga ? '📦' : '🚛';
 
       el.onmouseenter = () => {
-        el.style.boxShadow = `0 0 28px ${glowHov}`;
+        el.style.boxShadow = `0 4px 24px ${glowHov}`;
         el.style.background = colorBgHov;
       };
       el.onmouseleave = () => {
-        el.style.boxShadow = `0 0 14px ${glow}`;
+        el.style.boxShadow = `0 2px 12px ${glow}`;
         el.style.background = colorBg;
       };
       el.onclick = () => setSelected(pub);
@@ -186,7 +179,6 @@ export default function MapView() {
     }
   }, [publicacionesFiltradas]);
 
-  // Draw route lines (filtered)
   useEffect(() => {
     const m = map.current;
     if (!m || !mapLoaded) return;
@@ -226,7 +218,7 @@ export default function MapView() {
         type: 'line',
         source: 'routes',
         layout: { 'line-join': 'round', 'line-cap': 'round' },
-        paint: { 'line-color': '#10b981', 'line-width': 8, 'line-opacity': 0.15 },
+        paint: { 'line-color': '#059669', 'line-width': 8, 'line-opacity': 0.12 },
       });
 
       m.addLayer({
@@ -235,30 +227,28 @@ export default function MapView() {
         source: 'routes',
         layout: { 'line-join': 'round', 'line-cap': 'round' },
         paint: {
-          'line-color': '#10b981',
+          'line-color': '#059669',
           'line-width': 2.5,
-          'line-opacity': 0.85,
+          'line-opacity': 0.9,
           'line-dasharray': [2, 2.5],
         },
       });
 
-      // Área invisible ancha para facilitar el hover en móvil y desktop
       m.addLayer({
         id: 'routes-hitarea',
         type: 'line',
         source: 'routes',
         layout: { 'line-join': 'round', 'line-cap': 'round' },
-        paint: { 'line-color': '#10b981', 'line-width': 24, 'line-opacity': 0.001 },
+        paint: { 'line-color': '#059669', 'line-width': 24, 'line-opacity': 0.001 },
       });
     }
   }, [publicacionesFiltradas, mapLoaded]);
 
-  // Popup al pasar el mouse sobre una ruta
   useEffect(() => {
     const m = map.current;
     if (!m || !mapLoaded) return;
 
-    const onEnter = (e: mapboxgl.MapMouseEvent & { features?: mapboxgl.MapboxGeoJSONFeature[] }) => {
+    const onEnter = (e: mapboxgl.MapMouseEvent & { features?: Array<{ properties: Record<string, unknown> | null }> }) => {
       const id = e.features?.[0]?.properties?.id as string | undefined;
       if (!id) return;
       const pub = publicacionesRef.current.find(p => p.id === id);
@@ -281,10 +271,10 @@ export default function MapView() {
 
   if (!isMounted) {
     return (
-      <div className="w-screen h-screen bg-gray-900 flex items-center justify-center">
-        <p className="text-emerald-500 font-bold animate-pulse text-sm px-4 text-center">
-          Cargando plataforma territorial...
-        </p>
+      <div className="w-screen h-screen bg-white flex flex-col items-center justify-center gap-3">
+        <h1 className="text-3xl font-bold tracking-tight text-gray-900">LogiSur</h1>
+        <p className="text-xs text-gray-400 tracking-wide">Coordinación de Territorios Fragmentados</p>
+        <p className="text-emerald-500 text-sm font-medium animate-pulse mt-2">Cargando mapa...</p>
       </div>
     );
   }
@@ -294,27 +284,25 @@ export default function MapView() {
   const displayPub  = selected ?? hovered;
 
   return (
-    <main className="relative w-screen h-screen overflow-hidden bg-gray-900">
+    <main className="relative w-screen h-screen overflow-hidden bg-gray-100">
       <div ref={mapContainer} className="absolute inset-0 w-full h-full" />
 
       {/* ── Header ─────────────────────────────────────────── */}
-      <div className="absolute top-0 left-0 w-full px-3 py-3 sm:px-4 sm:py-4 z-10 pointer-events-none">
-        <div className="flex items-start justify-between gap-2">
-          <div className="min-w-0">
-            <h1 className="text-lg sm:text-2xl font-bold text-white drop-shadow-lg leading-tight">LogiSur</h1>
-            <p className="text-[10px] sm:text-xs text-gray-300 drop-shadow hidden sm:block">
-              Coordinación de Territorios Fragmentados
-            </p>
+      <div className="absolute top-0 left-0 w-full px-3 py-3 sm:px-4 sm:py-3 z-10 pointer-events-none">
+        <div className="flex items-center justify-between gap-2">
+          <div className="bg-white/80 backdrop-blur-xl border border-white/60 shadow-sm rounded-2xl px-4 py-2.5 min-w-0">
+            <h1 className="text-base sm:text-lg font-bold text-gray-900 leading-none tracking-tight">LogiSur</h1>
+            <p className="text-[10px] text-gray-400 mt-0.5 hidden sm:block">Coordinación de Territorios Fragmentados</p>
           </div>
-          <div className="pointer-events-auto flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
+          <div className="pointer-events-auto flex items-center gap-1.5 flex-shrink-0">
             {user ? (
               <>
-                <span className="text-[10px] sm:text-xs text-gray-300 bg-gray-900/80 backdrop-blur px-2 sm:px-3 py-1.5 rounded-lg border border-gray-700 max-w-[120px] sm:max-w-none truncate">
+                <span className="text-[10px] sm:text-xs text-gray-700 bg-white/80 backdrop-blur-xl px-2.5 sm:px-3 py-2 rounded-xl border border-white/60 shadow-sm max-w-[120px] sm:max-w-none truncate font-medium">
                   {perfil?.nombre || user.email}
                 </span>
                 <button
                   onClick={() => supabase.auth.signOut()}
-                  className="text-[10px] sm:text-xs text-gray-400 hover:text-white bg-gray-900/80 backdrop-blur px-2 sm:px-2.5 py-1.5 rounded-lg border border-gray-700 transition-colors whitespace-nowrap"
+                  className="text-[10px] sm:text-xs text-gray-500 hover:text-gray-800 bg-white/80 backdrop-blur-xl px-2.5 py-2 rounded-xl border border-white/60 shadow-sm transition-colors whitespace-nowrap font-medium"
                 >
                   Salir
                 </button>
@@ -322,7 +310,7 @@ export default function MapView() {
             ) : (
               <button
                 onClick={() => setShowAuth(true)}
-                className="text-[10px] sm:text-xs text-gray-300 hover:text-white bg-gray-900/80 backdrop-blur px-2 sm:px-3 py-1.5 rounded-lg border border-gray-700 transition-colors whitespace-nowrap"
+                className="text-[10px] sm:text-xs text-gray-700 hover:text-gray-900 bg-white/80 backdrop-blur-xl px-3 py-2 rounded-xl border border-white/60 shadow-sm transition-colors whitespace-nowrap font-semibold"
               >
                 Iniciar sesión
               </button>
@@ -331,25 +319,25 @@ export default function MapView() {
         </div>
       </div>
 
-      {/* ── Stats + botón Filtros ───────────────────────────── */}
-      <div className="absolute top-[56px] sm:top-[72px] left-3 sm:left-4 z-10 flex flex-wrap gap-1.5 sm:gap-2 items-center">
-        <div className="bg-gray-900/80 backdrop-blur border border-amber-500/30 rounded-lg px-2 sm:px-3 py-1 sm:py-1.5">
-          <p className="text-[10px] sm:text-xs font-bold text-amber-400">📦 {totalCargas} Cargas</p>
+      {/* ── Stats + Filtros ─────────────────────────────────── */}
+      <div className="absolute top-[62px] sm:top-[66px] left-3 sm:left-4 z-10 flex flex-wrap gap-1.5 sm:gap-2 items-center">
+        <div className="bg-white/80 backdrop-blur-xl border border-white/60 shadow-sm rounded-xl px-2.5 sm:px-3 py-1.5">
+          <p className="text-[10px] sm:text-xs font-bold text-amber-600">📦 {totalCargas} Cargas</p>
         </div>
-        <div className="bg-gray-900/80 backdrop-blur border border-emerald-500/30 rounded-lg px-2 sm:px-3 py-1 sm:py-1.5">
-          <p className="text-[10px] sm:text-xs font-bold text-emerald-400">🚛 {totalRutas} Rutas</p>
+        <div className="bg-white/80 backdrop-blur-xl border border-white/60 shadow-sm rounded-xl px-2.5 sm:px-3 py-1.5">
+          <p className="text-[10px] sm:text-xs font-bold text-emerald-600">🚛 {totalRutas} Rutas</p>
         </div>
         <button
           onClick={() => setShowFilters(!showFilters)}
-          className={`flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1 sm:py-1.5 rounded-lg text-[10px] sm:text-xs font-bold border transition-colors backdrop-blur ${
+          className={`flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl text-[10px] sm:text-xs font-bold border shadow-sm transition-all backdrop-blur-xl ${
             activeFilterCount > 0
-              ? 'bg-emerald-600/90 border-emerald-500 text-white'
-              : 'bg-gray-900/80 border-gray-700 text-gray-300 hover:text-white'
+              ? 'bg-emerald-500 border-emerald-400 text-white shadow-emerald-200'
+              : 'bg-white/80 border-white/60 text-gray-600 hover:text-gray-900'
           }`}
         >
           ⚙ Filtros
           {activeFilterCount > 0 && (
-            <span className="bg-white text-emerald-700 text-[9px] sm:text-[10px] font-black w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-full flex items-center justify-center">
+            <span className="bg-white text-emerald-600 text-[9px] sm:text-[10px] font-black w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-full flex items-center justify-center">
               {activeFilterCount}
             </span>
           )}
@@ -358,17 +346,17 @@ export default function MapView() {
 
       {/* ── Panel de filtros ────────────────────────────────── */}
       {showFilters && (
-        <div className="absolute top-[92px] sm:top-[108px] left-2 right-2 sm:left-4 sm:right-auto sm:w-72 z-20 bg-gray-900/95 backdrop-blur border border-gray-700 rounded-2xl shadow-2xl overflow-y-auto max-h-[65vh] sm:max-h-[calc(100vh-200px)]">
+        <div className="absolute top-[100px] sm:top-[106px] left-2 right-2 sm:left-4 sm:right-auto sm:w-72 z-20 bg-white/90 backdrop-blur-2xl border border-white/60 rounded-2xl shadow-2xl overflow-y-auto max-h-[65vh] sm:max-h-[calc(100vh-180px)]">
           <div className="p-3 sm:p-4">
             <div className="flex justify-between items-center mb-3 sm:mb-4">
-              <h3 className="text-sm font-bold text-white">Filtros</h3>
+              <h3 className="text-sm font-bold text-gray-900">Filtros</h3>
               <div className="flex items-center gap-3">
                 {activeFilterCount > 0 && (
-                  <button onClick={limpiarFiltros} className="text-xs text-emerald-400 hover:text-emerald-300 transition-colors">
+                  <button onClick={limpiarFiltros} className="text-xs text-emerald-500 hover:text-emerald-700 font-semibold transition-colors">
                     Limpiar todo
                   </button>
                 )}
-                <button onClick={() => setShowFilters(false)} className="text-gray-500 hover:text-white text-lg leading-none">
+                <button onClick={() => setShowFilters(false)} className="text-gray-400 hover:text-gray-700 text-lg leading-none transition-colors">
                   &times;
                 </button>
               </div>
@@ -376,18 +364,18 @@ export default function MapView() {
 
             {/* Tipo */}
             <div className="mb-3 sm:mb-4">
-              <p className="text-xs font-semibold text-gray-400 mb-2">Tipo</p>
+              <p className="text-xs font-semibold text-gray-500 mb-2 uppercase tracking-wide">Tipo</p>
               <div className="flex gap-1">
                 {(['todos', 'carga', 'ruta'] as const).map(t => (
                   <button
                     key={t}
                     onClick={() => setFiltroTipo(t)}
-                    className={`flex-1 py-1.5 text-xs font-bold rounded-lg transition-colors ${
+                    className={`flex-1 py-1.5 text-xs font-bold rounded-lg transition-all ${
                       filtroTipo === t
-                        ? t === 'carga' ? 'bg-amber-500 text-white'
-                          : t === 'ruta' ? 'bg-emerald-600 text-white'
-                          : 'bg-gray-600 text-white'
-                        : 'bg-gray-800 text-gray-400 hover:text-white'
+                        ? t === 'carga' ? 'bg-amber-500 text-white shadow-sm'
+                          : t === 'ruta' ? 'bg-emerald-500 text-white shadow-sm'
+                          : 'bg-gray-700 text-white shadow-sm'
+                        : 'bg-gray-100 text-gray-500 hover:text-gray-800 hover:bg-gray-200'
                     }`}
                   >
                     {t === 'todos' ? 'Todos' : t === 'carga' ? '📦 Carga' : '🚛 Ruta'}
@@ -398,7 +386,7 @@ export default function MapView() {
 
             {/* Tipo de transporte */}
             <div className="mb-3 sm:mb-4">
-              <p className="text-xs font-semibold text-gray-400 mb-2">Tipo de transporte</p>
+              <p className="text-xs font-semibold text-gray-500 mb-2 uppercase tracking-wide">Transporte</p>
               <div className="flex flex-wrap gap-1.5">
                 {TIPOS_TRANSPORTE.map(t => {
                   const active = filtroTransportes.includes(t.value);
@@ -406,10 +394,10 @@ export default function MapView() {
                     <button
                       key={t.value}
                       onClick={() => toggleFiltroTransporte(t.value)}
-                      className={`px-2.5 py-1 rounded-full text-xs font-semibold border transition-colors ${
+                      className={`px-2.5 py-1 rounded-full text-xs font-semibold border transition-all ${
                         active
-                          ? 'bg-emerald-600 border-emerald-500 text-white'
-                          : 'bg-gray-800 border-gray-700 text-gray-400 hover:border-gray-500 hover:text-gray-300'
+                          ? 'bg-emerald-500 border-emerald-400 text-white shadow-sm'
+                          : 'bg-white/70 border-gray-200 text-gray-600 hover:border-gray-300 hover:bg-white'
                       }`}
                     >
                       {t.label}
@@ -421,7 +409,7 @@ export default function MapView() {
 
             {/* Características */}
             <div className="mb-3 sm:mb-4">
-              <p className="text-xs font-semibold text-gray-400 mb-2">Características</p>
+              <p className="text-xs font-semibold text-gray-500 mb-2 uppercase tracking-wide">Características</p>
               <div className="flex flex-wrap gap-1.5">
                 {EXTRAS_OPTIONS.map(ex => {
                   const active = filtroExtras.includes(ex.value);
@@ -429,10 +417,10 @@ export default function MapView() {
                     <button
                       key={ex.value}
                       onClick={() => toggleFiltroExtra(ex.value)}
-                      className={`px-2.5 py-1 rounded-full text-xs font-semibold border transition-colors ${
+                      className={`px-2.5 py-1 rounded-full text-xs font-semibold border transition-all ${
                         active
-                          ? 'bg-emerald-600 border-emerald-500 text-white'
-                          : 'bg-gray-800 border-gray-700 text-gray-400 hover:border-gray-500 hover:text-gray-300'
+                          ? 'bg-emerald-500 border-emerald-400 text-white shadow-sm'
+                          : 'bg-white/70 border-gray-200 text-gray-600 hover:border-gray-300 hover:bg-white'
                       }`}
                     >
                       {ex.label}
@@ -444,24 +432,24 @@ export default function MapView() {
 
             {/* Fecha */}
             <div className="mb-3 sm:mb-4">
-              <p className="text-xs font-semibold text-gray-400 mb-2">Fecha</p>
+              <p className="text-xs font-semibold text-gray-500 mb-2 uppercase tracking-wide">Fecha</p>
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <label className="text-xs text-gray-500 mb-1 block">Desde</label>
+                  <label className="text-xs text-gray-400 mb-1 block">Desde</label>
                   <input
                     type="date"
                     value={filtroFechaMin}
                     onChange={e => setFiltroFechaMin(e.target.value)}
-                    className="w-full p-2 bg-gray-800 border border-gray-600 rounded-lg text-white text-xs focus:outline-none focus:border-emerald-500"
+                    className="w-full p-2 bg-white/70 border border-gray-200 rounded-lg text-gray-800 text-xs focus:outline-none focus:border-emerald-400 focus:bg-white transition-colors"
                   />
                 </div>
                 <div>
-                  <label className="text-xs text-gray-500 mb-1 block">Hasta</label>
+                  <label className="text-xs text-gray-400 mb-1 block">Hasta</label>
                   <input
                     type="date"
                     value={filtroFechaMax}
                     onChange={e => setFiltroFechaMax(e.target.value)}
-                    className="w-full p-2 bg-gray-800 border border-gray-600 rounded-lg text-white text-xs focus:outline-none focus:border-emerald-500"
+                    className="w-full p-2 bg-white/70 border border-gray-200 rounded-lg text-gray-800 text-xs focus:outline-none focus:border-emerald-400 focus:bg-white transition-colors"
                   />
                 </div>
               </div>
@@ -469,7 +457,7 @@ export default function MapView() {
 
             {/* Capacidad mínima */}
             <div>
-              <p className="text-xs font-semibold text-gray-400 mb-2">Capacidad mínima</p>
+              <p className="text-xs font-semibold text-gray-500 mb-2 uppercase tracking-wide">Capacidad mínima</p>
               <div className="relative">
                 <input
                   type="number"
@@ -477,9 +465,9 @@ export default function MapView() {
                   placeholder="ej: 500"
                   value={filtroCapacidadMin}
                   onChange={e => setFiltroCapacidadMin(e.target.value)}
-                  className="w-full p-2 pr-10 bg-gray-800 border border-gray-600 rounded-lg text-white text-xs placeholder-gray-500 focus:outline-none focus:border-emerald-500"
+                  className="w-full p-2 pr-10 bg-white/70 border border-gray-200 rounded-lg text-gray-800 text-xs placeholder-gray-400 focus:outline-none focus:border-emerald-400 focus:bg-white transition-colors"
                 />
-                <span className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 text-xs font-semibold">kg</span>
+                <span className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 text-xs font-semibold">kg</span>
               </div>
             </div>
           </div>
@@ -498,7 +486,7 @@ export default function MapView() {
       <div className="absolute bottom-6 sm:bottom-10 left-1/2 -translate-x-1/2 z-10 px-4 w-full sm:w-auto flex justify-center">
         <button
           onClick={handlePublicarClick}
-          className="bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white px-6 sm:px-8 py-3.5 sm:py-4 rounded-full shadow-2xl font-bold text-base sm:text-lg transition-all border-2 border-emerald-400/40 w-full sm:w-auto max-w-sm"
+          className="bg-emerald-500 hover:bg-emerald-600 active:scale-95 text-white px-6 sm:px-8 py-3.5 sm:py-4 rounded-full shadow-lg shadow-emerald-200 font-bold text-base sm:text-lg transition-all border border-emerald-400/50 w-full sm:w-auto max-w-sm"
         >
           + Publicar Carga / Ruta
         </button>

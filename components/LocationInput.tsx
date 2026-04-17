@@ -4,7 +4,7 @@ import { useState, useRef, useEffect } from 'react';
 
 interface Suggestion {
   place_name: string;
-  center: [number, number]; // [lng, lat]
+  center: [number, number];
 }
 
 interface Props {
@@ -21,7 +21,6 @@ export default function LocationInput({ label, placeholder, onSelect }: Props) {
   const debounceRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const containerRef = useRef<HTMLDivElement>(null);
 
-  // Close dropdown on outside click
   useEffect(() => {
     function handleClick(e: MouseEvent) {
       if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
@@ -78,7 +77,7 @@ export default function LocationInput({ label, placeholder, onSelect }: Props) {
 
   return (
     <div ref={containerRef} className="relative">
-      <label className="text-xs font-semibold text-gray-400 mb-1 block">{label} *</label>
+      <label className="text-xs font-semibold text-gray-500 mb-1 block uppercase tracking-wide">{label} *</label>
       <div className="relative">
         <input
           type="text"
@@ -88,20 +87,20 @@ export default function LocationInput({ label, placeholder, onSelect }: Props) {
           placeholder={placeholder}
           required
           autoComplete="off"
-          className="w-full p-3 bg-gray-800 border border-gray-600 rounded-lg text-white placeholder-gray-500 focus:outline-none focus:border-emerald-500 pr-8"
+          className="w-full p-3 bg-white/70 border border-gray-200 rounded-lg text-gray-900 placeholder-gray-400 focus:outline-none focus:border-emerald-400 focus:bg-white transition-colors pr-8"
         />
         {selected && (
-          <span className="absolute right-3 top-1/2 -translate-y-1/2 text-emerald-400 text-sm">✓</span>
+          <span className="absolute right-3 top-1/2 -translate-y-1/2 text-emerald-500 text-sm font-bold">✓</span>
         )}
       </div>
 
       {open && (
-        <ul className="absolute z-[100] w-full bg-gray-800 border border-gray-600 rounded-xl mt-1 shadow-2xl max-h-52 overflow-y-auto">
+        <ul className="absolute z-[100] w-full bg-white/95 backdrop-blur-xl border border-gray-200 rounded-xl mt-1 shadow-xl max-h-52 overflow-y-auto">
           {suggestions.map((s, i) => (
             <li
               key={i}
               onMouseDown={() => handleSelect(s)}
-              className="flex items-start gap-2 px-4 py-3 text-sm text-gray-200 hover:bg-gray-700 cursor-pointer border-b border-gray-700/50 last:border-0"
+              className="flex items-start gap-2 px-4 py-3 text-sm text-gray-700 hover:bg-gray-50 cursor-pointer border-b border-gray-100 last:border-0 transition-colors"
             >
               <span className="mt-0.5 text-gray-400 flex-shrink-0">📍</span>
               <span className="leading-tight">{s.place_name}</span>
